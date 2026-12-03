@@ -14,8 +14,8 @@ I play a lot of daily puzzles, like Wordle, Connections, Quordle and Worldle. Th
 
 ## Features
 
-- **One page for every daily game:** 15 daily games out of the box, grouped by section (New York Times, Wordle variants, Word, Geography, Trivia).
-- **Weekly NYT Bonus puzzles:** Wordle in 1, Connections 3x3, Colorful Strands, Mystery Mini, Easy Mode Crossword and the monthly Special Crossword. Their ticks last all week and reset every Wednesday when the new set drops, and they don't count toward the daily total or streak. Any custom game can be set to reset weekly too. Tapping a game opens it on its official site.
+- **One page for every daily game:** 12 daily games out of the box, grouped by section (New York Times, Wordle variants, Word, Geography, Trivia).
+- **Daily or weekly:** any game can be set to reset every day or every Wednesday. Weekly games keep their tick all week and don't count toward the daily total or streak.
 - **List or grid:** switch between a compact list and a grid of tiles. Your choice is remembered.
 - **Daily progress:** tick games off as you finish them. A segmented progress bar and a greeting show what's left, and the list resets at midnight.
 - **Streaks:** your current streak of days with at least one game finished, plus your best run.
@@ -47,11 +47,11 @@ Plain HTML, CSS and JavaScript, with no framework, build step or backend.
 games2  [{ id, name, url, pub, cat, fav, freq }] ordered list of games (freq: daily | weekly)
 hist    { "2026-11-25": ["wordle", ...] }       games finished each day
 tot     { "2026-11-25": 14 }                    daily list size that day (for weekly %)
-whist   { "2026-11-25": ["wordle-in-1", ...] } weekly games done, keyed by that week's Wednesday
+whist   { "2026-11-25": ["some-weekly-game", ...] } weekly games done, keyed by that week's Wednesday
 best    9                                       longest streak
 view    "list" | "grid"                         layout preference
 theme   "auto" | "light" | "dark"               theme preference
-ver     6                                       data version for migrating older saved lists
+ver     7                                       data version for migrating older saved lists
 ```
 
 A streak counts back from today, or from yesterday if today hasn't been started yet, until it reaches a day with nothing finished.

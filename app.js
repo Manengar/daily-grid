@@ -9,14 +9,14 @@
  *   whist  – { "2026-11-25": [gameId, ...] } weekly games done, keyed by the Wednesday that week started
  *   ver    – data version, used to migrate older saved lists
  *
- * Games have freq "daily" (default) or "weekly". Weekly games (NYT Bonus) reset every
- * Wednesday and are kept out of the daily progress count and streak.
+ * Games have freq "daily" (default) or "weekly". Weekly games reset every Wednesday
+ * and are kept out of the daily progress count and streak.
  */
 (() => {
 "use strict";
 
 /* ---------- Data ---------- */
-const CATS = [["nyt","New York Times"],["bonus","NYT Bonus"],["wordle","Wordle variants"],["word","Word"],["geo","Geography"],["trivia","Trivia"],["logic","Numbers & logic"],["other","Other"]];
+const CATS = [["nyt","New York Times"],["wordle","Wordle variants"],["word","Word"],["geo","Geography"],["trivia","Trivia"],["logic","Numbers & logic"],["other","Other"]];
 const CAT = Object.fromEntries(CATS);
 const NYT = "https://www.nytimes.com/";
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "game";
@@ -26,31 +26,16 @@ const DEFAULT_GAMES = [
   ["Connections", NYT+"games/connections","nyt","New York Times"],
   ["Strands", NYT+"games/strands","nyt","New York Times"],
   ["The Mini", NYT+"crosswords/game/mini","nyt","New York Times"],
-  ["Quordle","https://www.merriam-webster.com/games/quordle/","wordle","Merriam-Webster"],
-  ["Octordle","https://www.britannica.com/games/octordle/","wordle","Britannica"],
   ["Duetle","https://duetle.com/","wordle","Independent"],
   ["Waffle","https://wafflegame.net/daily","word","Independent"],
   ["Contexto","https://contexto.me/","word","Independent"],
   ["Dartle","https://dartle.net/","word","Independent"],
-  ["Worldle","https://worldlegame.io/","geo","Independent"],
-  ["Globle","https://globle-game.com/","geo","Independent"],
   ["MapTap","https://www.maptap.gg/","geo","Independent"],
   ["Krillion","https://krillion.io/","trivia","Independent"],
   ["Zebra","https://www.playzebra.io/","trivia","The Handover"],
+  ["Headcount","https://headcountgame.com/","trivia","Nightly · 11 PM ET"],
 ].map(([name,url,cat,pub]) => ({ id: slug(name), name, url, cat, pub, fav: false }));
 
-/* NYT Bonus puzzles: a new set drops every Wednesday for Games subscribers.
-   They all link to the NYT Games home page, where the bonus section lives. */
-const NYT_GAMES = NYT + "crosswords";
-const BONUS_GAMES = [
-  ["Wordle in 1", "Weekly · subscribers"],
-  ["Connections 3x3", "Weekly · subscribers"],
-  ["Colorful Strands", "Weekly · subscribers"],
-  ["Mystery Mini", "Weekly · subscribers"],
-  ["Easy Mode Crossword", "Weekly · subscribers"],
-  ["Special Crossword", "Monthly · first week"],
-].map(([name, pub]) => ({ id: slug(name), name, url: NYT_GAMES, cat: "bonus", pub, fav: false, freq: "weekly" }));
-DEFAULT_GAMES.splice(4, 0, ...BONUS_GAMES); // right after the daily NYT games
 
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -84,19 +69,13 @@ let view  = store.get("view", "list");
 let theme = store.get("theme", "auto");
 
 /* Migration for lists saved by older versions (v1 shipped 23 games). */
-const DATA_VERSION = 6;
+const DATA_VERSION = 7;
 const savedVer = store.get("ver", 1), hadSave = !!store.get("games2", null);
 if (hadSave && savedVer < 2) {
   const dropped = new Set(["spelling-bee","letter-boxed","crossword","sudoku","tiles","pips","sports-connections","framed","nerdle"]);
   const links = { duetle: "https://duetle.com/", dartle: "https://dartle.net/" };
   games = games.filter(g => !dropped.has(g.id));
   games.forEach(g => { if (links[g.id] && !g.url) { g.url = links[g.id]; g.pub = g.pub || "Independent"; } });
-  store.set("games2", games);
-}
-if (hadSave && savedVer < 3) { // v3 adds the weekly NYT Bonus puzzles
-  const have = new Set(games.map(g => g.id));
-  const lastNyt = games.map(g => g.cat).lastIndexOf("nyt");
-  games.splice(lastNyt + 1, 0, ...clone(BONUS_GAMES).filter(g => !have.has(g.id)));
   store.set("games2", games);
 }
 if (hadSave && savedVer < 4) { // v4 drops Dordle
@@ -111,6 +90,15 @@ if (hadSave && savedVer < 5 && !games.some(g => g.id === "maptap")) { // v5 adds
 if (hadSave && savedVer < 6 && !games.some(g => g.id === "zebra")) { // v6 adds Zebra
   const after = games.findIndex(g => g.id === "krillion");
   games.splice(after >= 0 ? after + 1 : games.length, 0, { id: "zebra", name: "Zebra", url: "https://www.playzebra.io/", cat: "trivia", pub: "The Handover", fav: false });
+  store.set("games2", games);
+}
+if (hadSave && savedVer < 7) { // v7 drops the NYT Bonus set, Quordle, Octordle, Worldle and Globle; adds Headcount
+  const dropped = new Set(["wordle-in-1","connections-3x3","colorful-strands","mystery-mini","easy-mode-crossword","special-crossword","quordle","octordle","worldle","globle"]);
+  games = games.filter(g => !dropped.has(g.id) && g.cat !== "bonus");
+  if (!games.some(g => g.id === "headcount")) {
+    const after = games.findIndex(g => g.id === "zebra");
+    games.splice(after >= 0 ? after + 1 : games.length, 0, { id: "headcount", name: "Headcount", url: "https://headcountgame.com/", cat: "trivia", pub: "Nightly · 11 PM ET", fav: false });
+  }
   store.set("games2", games);
 }
 store.set("ver", DATA_VERSION);
@@ -261,7 +249,7 @@ function render() {
   }
 
   $("list").innerHTML = groups.length ? groups.map(([k, label, gs]) => `
-    <section data-ids='${esc(JSON.stringify(gs.map(g => g.id)))}'${k === "bonus" ? ' data-weekly="1"' : ""}>
+    <section data-ids='${esc(JSON.stringify(gs.map(g => g.id)))}'${gs.every(isWeekly) ? ' data-weekly="1"' : ""}>
       <div class="sh" style="--c:${k === "fav" ? "var(--accent)" : `var(--c-${k})`}"><i class="tick"></i><h2>${esc(label)}</h2><span class="num"></span></div>
       ${grid ? `<ul class="tiles">${gs.map(g => tileHTML(g, s)).join("")}</ul>` : `<ul>${gs.map(g => rowHTML(g, s)).join("")}</ul>`}
     </section>`).join("")
